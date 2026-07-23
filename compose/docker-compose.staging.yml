@@ -1,0 +1,26 @@
+# Item 13: staging environment - production-shaped, but with
+# staging-specific env vars, reduced resource limits, and a distinct
+# project/network namespace so it never collides with prod on the same host.
+# Run with:
+#   docker compose -f docker-compose.yml -f docker-compose.staging.yml \
+#     --env-file .env.staging up -d
+services:
+  django-backend:
+    environment:
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: staging.example.com
+    deploy:
+      resources:
+        limits: {cpus: "0.50", memory: 512M}
+
+  express-api:
+    environment:
+      NODE_ENV: staging
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 256M}
+
+  react-frontend:
+    build:
+      args:
+        VITE_API_BASE_URL: https://staging-api.example.com

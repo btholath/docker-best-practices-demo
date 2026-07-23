@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1.7
+FROM python:3.12-slim AS builder
+WORKDIR /app
+COPY requirements.txt .
+
+# Cache mount: pip's download/wheel cache persists across builds in a
+# BuildKit-managed cache, never becomes part of any image layer.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    --mount=type=secret,id=pip_index,target=/etc/pip.conf \
+    pip install -r requirements.txt
+
+# Secret mount: /etc/pip.conf (which might contain a private-index
+# token) only exists on disk for the duration of THIS RUN instruction.
+# It is never committed to a layer and never shows up in `docker history`.
+COPY . .
+CMD ["python", "app.py"]

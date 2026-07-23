@@ -1,0 +1,29 @@
+# Item 10: auto-merged by `docker compose up` alongside docker-compose.yml.
+# Local-dev-only tweaks: exposed ports for GUI tools, live-reload mounts,
+# relaxed debug flags, and a dev-only admin tool - none of this belongs in prod.
+services:
+  postgres:
+    ports: ["5432:5432"]
+
+  django-backend:
+    environment:
+      DJANGO_DEBUG: "true"
+    volumes:
+      - ../apps/django-backend:/app
+    command: python manage.py runserver 0.0.0.0:8000
+
+  express-api:
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ../apps/express-api:/app
+      - /app/node_modules
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    environment:
+      PGADMIN_DEFAULT_EMAIL: dev@example.com
+      PGADMIN_DEFAULT_PASSWORD: devpassword
+    ports: ["5050:80"]
+    depends_on: [postgres]
+    networks: [backend-net]

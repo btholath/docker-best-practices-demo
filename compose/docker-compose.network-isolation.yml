@@ -1,0 +1,37 @@
+# Item 17: network isolation demo.
+#
+# Three tiers, each its own bridge network:
+#   frontend-net  <-> react-frontend, and the API services' PUBLIC side
+#   backend-net   <-> API services' PRIVATE side + postgres/redis
+#   internal (no external egress) is used for postgres/redis specifically
+#
+# react-frontend can reach express-api (both on frontend-net), but
+# CANNOT reach postgres directly - only express-api/django-backend can,
+# because only they are also attached to backend-net.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppassword}
+    networks: [backend-net]   # NOT on frontend-net - unreachable from the browser tier
+
+  express-api:
+    build:
+      context: ../apps/express-api
+    networks: [frontend-net, backend-net]   # bridges both tiers
+    depends_on: [postgres]
+
+  react-frontend:
+    build:
+      context: ../apps/react-frontend
+    ports: ["8080:8080"]
+    networks: [frontend-net]   # cannot reach postgres at all
+
+networks:
+  frontend-net:
+    driver: bridge
+  backend-net:
+    driver: bridge
+    internal: true   # no route to the outside world - defense in depth for the DB tier

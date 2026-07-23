@@ -1,0 +1,33 @@
+# Item 8: run with
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# Fuller dev environment than the override file: Express runs under
+# nodemon, Django uses its built-in autoreloading runserver, and the
+# frontend runs in Vite's own dev server for instant HMR instead of
+# the production Nginx-served static build.
+services:
+  express-api:
+    build:
+      context: ../apps/express-api
+      target: dev
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ../apps/express-api:/app
+      - /app/node_modules
+
+  django-backend:
+    environment:
+      DJANGO_DEBUG: "true"
+    volumes:
+      - ../apps/django-backend:/app
+    command: python manage.py runserver 0.0.0.0:8000
+
+  react-frontend:
+    build:
+      context: ../apps/react-frontend
+      target: builder
+    volumes:
+      - ../apps/react-frontend:/app
+      - /app/node_modules
+    ports: ["5173:5173"]
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
